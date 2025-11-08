@@ -1,0 +1,138 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  hashedPassword String?
+
+  title          String?
+  firstName      String
+  lastName       String
+  countryCode    String?
+  phone          String?
+  dob            DateTime?
+  
+  role           Role      @default(USER) // <-- ADD THIS LINE
+
+  emailVerified  DateTime?
+  image          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  orders         Order[]
+  customProjects CustomProjectRequest[]
+  wishlistedProducts Product[] @relation("UserWishlist")
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  name        String
+  slug        String      @unique
+  description String
+  price       Float
+  images      String[]
+  stock       Int         @default(0)
+  category    String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  orderItems  OrderItem[]
+
+  megaMenuLinks MegaMenuProductLink[]
+  // --- THIS IS CORRECT ---
+  wishlistedBy User[] @relation("UserWishlist")
+}
+  
+model Order {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id])
+  status    OrderStatus @default(PENDING)
+  total     Float
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+  createdAt DateTime @default(now())
+}
+
+model CustomProjectRequest {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  projectTitle    String
+  projectDetails  String
+  budgetRange     String?
+  deadline        DateTime?
+  status          String    @default("NEW")
+  fileAttachments String[]
+  createdAt       DateTime  @default(now())
+}
+// Represents a top-level category in the mega menu (e.g., "SENSORS")
+model MegaMenuCategory {
+  id         String @id @default(cuid())
+  name       String @unique
+  imageUrl   String? // Store the path from the upload route
+  imageLink  String? // Optional link for the category image
+  imageTitle String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Renamed from columns, relation name changed
+  subcategories MegaMenuSubcategory[]
+}
+
+// Represents a subcategory column within a category (e.g., "By Type", "Popular")
+model MegaMenuSubcategory {
+  id         String @id @default(cuid())
+  title      String
+  categoryId String
+  category   MegaMenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Renamed from links, relation name changed
+  linkedProducts MegaMenuProductLink[]
+}
+
+// Represents a link from a subcategory to a specific Product
+model MegaMenuProductLink {
+  id            String @id @default(cuid())
+  subcategoryId String
+  subcategory   MegaMenuSubcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+
+  // Link directly to the Product model
+  productId     String
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade) // Ensures link is removed if product deleted
+
+  // Add unique constraint to prevent adding the same product twice in one subcategory
+  @@unique([subcategoryId, productId])
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum Role {
+  USER
+  ADMIN
+}

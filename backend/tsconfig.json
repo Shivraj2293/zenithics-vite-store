@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "CommonJS", // <-- Change back
+    "moduleResolution": "Node", // <-- Change back
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "outDir": "./dist" // Add this to specify output directory
+  },
+  "include": [
+    "index.ts",
+    "middleware.ts"
+  ]
+}
